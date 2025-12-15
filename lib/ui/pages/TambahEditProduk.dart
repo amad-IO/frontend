@@ -29,7 +29,7 @@ class _TambahEditProdukState extends State<TambahEditProduk> {
   bool _isValidatingImage = false;
   String? _imageError;
   String? _imageInfo;
-  
+
   // Error messages for validation
   String? _namaError;
   String? _hargaError;
@@ -109,7 +109,6 @@ class _TambahEditProdukState extends State<TambahEditProduk> {
       backgroundColor: AppTheme.primaryCream,
       body: CustomScrollView(
         slivers: [
-          // Modern App Bar with Gradient
           SliverAppBar(
             expandedHeight: 120,
             floating: false,
@@ -153,15 +152,13 @@ class _TambahEditProdukState extends State<TambahEditProduk> {
               ),
             ),
           ),
-
-          // Content
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Section Title
+                  // Foto Produk
                   Text(
                     'Foto Produk',
                     style: GoogleFonts.poppins(
@@ -171,235 +168,192 @@ class _TambahEditProdukState extends State<TambahEditProduk> {
                     ),
                   ),
                   const SizedBox(height: 12),
-
-                  // =================== UPLOAD FOTO =====================
                   GestureDetector(
                     onTap: _isValidatingImage
                         ? null
                         : () async {
-                            final pickedFile = await _picker.pickImage(
-                                source: ImageSource.gallery);
+                      final pickedFile = await _picker.pickImage(
+                          source: ImageSource.gallery);
 
-                            if (pickedFile != null) {
-                              setState(() {
-                                _isValidatingImage = true;
-                                _imageError = null;
-                                _imageInfo = null;
-                              });
+                      if (pickedFile != null) {
+                        setState(() {
+                          _isValidatingImage = true;
+                          _imageError = null;
+                          _imageInfo = null;
+                        });
 
-                              final file = File(pickedFile.path);
+                        final file = File(pickedFile.path);
 
-                              // Validasi gambar
-                              final validationResult =
-                                  await ImageValidator.validateImage(file);
+                        final validationResult =
+                        await ImageValidator.validateImage(file);
 
-                              setState(() {
-                                _isValidatingImage = false;
+                        setState(() {
+                          _isValidatingImage = false;
 
-                                if (validationResult.isValid) {
-                                  _imageFile = file;
-                                  final fileSize = ImageValidator.formatFileSize(
-                                      file.lengthSync());
-                                  _imageInfo = fileSize;
-                                  _imageError = null;
-                                } else {
-                                  _imageFile = null;
-                                  _imageError = validationResult.errorMessage;
-                                }
-                              });
-                            }
-                          },
-                    child: Column(
-                      children: [
-                        Container(
-                          width: double.infinity,
-                          height: 200,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(20),
-                            color: Colors.transparent,
-                            border: _imageError != null
-                                ? Border.all(color: Colors.red.shade300, width: 2)
-                                : _imageFile != null
-                                    ? Border.all(
-                                        color: Colors.green.shade400, width: 2)
-                                    : Border.all(
-                                        color: Colors.grey.shade300, width: 2),
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(18),
-                            child: _isValidatingImage
-                                ? Center(
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        const CircularProgressIndicator(
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                                  AppTheme.primaryOrange),
-                                        ),
-                                        const SizedBox(height: 12),
-                                        Text(
-                                          'Memvalidasi gambar...',
-                                          style: GoogleFonts.poppins(
-                                            color: AppTheme.textSubtle,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  )
-                                : _imageFile != null
-                                    ? Stack(
-                                        fit: StackFit.expand,
-                                        children: [
-                                          Image.file(
-                                            _imageFile!,
-                                            fit: BoxFit.cover,
-                                          ),
-                                          Positioned(
-                                            top: 8,
-                                            right: 8,
-                                            child: Container(
-                                              padding: const EdgeInsets.all(6),
-                                              decoration: BoxDecoration(
-                                                color: Colors.black54,
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                              child: const Icon(
-                                                Icons.edit_rounded,
-                                                color: Colors.white,
-                                                size: 18,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      )
-                                    : (widget.product != null &&
-                                            widget.product!.imageName.isNotEmpty)
-                                        ? FutureBuilder(
-                                            future:
-                                                SharedPreferences.getInstance(),
-                                            builder: (context, snap) {
-                                              if (!snap.hasData) {
-                                                return const Center(
-                                                    child:
-                                                        CircularProgressIndicator());
-                                              }
-
-                                              final token = snap.data!
-                                                      .getString("jwt_token") ??
-                                                  "";
-                                              final url =
-                                                  "http://localhost:8080/api/produk/gambar/${widget.product!.imageName}";
-
-                                              return Image.network(
-                                                url,
-                                                fit: BoxFit.cover,
-                                                headers: {
-                                                  "Authorization": "Bearer $token",
-                                                },
-                                              );
-                                            },
-                                          )
-                                        : Center(
-                                            child: Column(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: [
-                                                Icon(
-                                                  Icons.add_photo_alternate_rounded,
-                                                  size: 50,
-                                                  color: AppTheme.primaryOrange,
-                                                ),
-                                                const SizedBox(height: 12),
-                                                Text(
-                                                  'Tap untuk pilih gambar',
-                                                  style: GoogleFonts.poppins(
-                                                    color: const Color(0xFF525252),
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w500,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 4),
-                                                Text(
-                                                  'JPG, PNG • Max 5 MB',
-                                                  style: GoogleFonts.poppins(
-                                                    color: AppTheme.textSubtle,
-                                                    fontSize: 12,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                          ),
+                          if (validationResult.isValid) {
+                            _imageFile = file;
+                            final fileSize = ImageValidator.formatFileSize(
+                                file.lengthSync());
+                            _imageInfo = fileSize;
+                            _imageError = null;
+                          } else {
+                            _imageFile = null;
+                            _imageError = validationResult.errorMessage;
+                          }
+                        });
+                      }
+                    },
+                    child: Container(
+                      width: double.infinity,
+                      height: 200,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        color: Colors.transparent,
+                        border: _imageError != null
+                            ? Border.all(color: Colors.red.shade300, width: 2)
+                            : _imageFile != null
+                            ? Border.all(
+                            color: Colors.green.shade400, width: 2)
+                            : Border.all(
+                            color: Colors.grey.shade300, width: 2),
+                      ),
+                      child: _isValidatingImage
+                          ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const CircularProgressIndicator(
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                  AppTheme.primaryOrange),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Memvalidasi gambar...',
+                              style: GoogleFonts.poppins(
+                                color: AppTheme.textSubtle,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
                         ),
+                      )
+                          : _imageFile != null
+                          ? Image.file(_imageFile!, fit: BoxFit.cover)
+                          : (widget.product != null &&
+                          widget.product!.imageName.isNotEmpty)
+                          ? FutureBuilder(
+                        future: SharedPreferences.getInstance(),
+                        builder: (context, snap) {
+                          if (!snap.hasData) {
+                            return const Center(
+                                child:
+                                CircularProgressIndicator());
+                          }
 
-                        // File Size Info
-                        if (_imageInfo != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 12),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.check_circle_rounded,
-                                  color: Colors.green.shade600,
-                                  size: 16,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  _imageInfo!,
-                                  style: GoogleFonts.poppins(
-                                    color: Colors.green.shade700,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                          final token = snap.data!
+                              .getString("jwt_token") ??
+                              "";
+                          final url =
+                              "http://localhost:8080/api/produk/gambar/${widget.product!.imageName}";
 
-                        // Error Message
-                        if (_imageError != null)
-                          Container(
-                            margin: const EdgeInsets.only(top: 12),
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: Colors.red.shade50,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.red.shade200),
+                          return Image.network(
+                            url,
+                            fit: BoxFit.cover,
+                            headers: {
+                              "Authorization": "Bearer $token",
+                            },
+                          );
+                        },
+                      )
+                          : Center(
+                        child: Column(
+                          mainAxisAlignment:
+                          MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.add_photo_alternate_rounded,
+                              size: 50,
+                              color: AppTheme.primaryOrange,
                             ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.error_outline_rounded,
-                                  color: Colors.red.shade600,
-                                  size: 22,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    _imageError!,
-                                    style: GoogleFonts.poppins(
-                                      color: Colors.red.shade800,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            const SizedBox(height: 12),
+                            Text(
+                              'Tap untuk pilih gambar',
+                              style: GoogleFonts.poppins(
+                                color: const Color(0xFF525252),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
-                          ),
-                      ],
+                            const SizedBox(height: 4),
+                            Text(
+                              'JPG, PNG • Max 5 MB',
+                              style: GoogleFonts.poppins(
+                                color: AppTheme.textSubtle,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-
+                  if (_imageInfo != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.check_circle_rounded,
+                            color: Colors.green.shade600,
+                            size: 16,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            _imageInfo!,
+                            style: GoogleFonts.poppins(
+                              color: Colors.green.shade700,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (_imageError != null)
+                    Container(
+                      margin: const EdgeInsets.only(top: 12),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.red.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.error_outline_rounded,
+                            color: Colors.red.shade600,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              _imageError!,
+                              style: GoogleFonts.poppins(
+                                color: Colors.red.shade800,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   const SizedBox(height: 30),
 
-                  // =================== HAPUS PRODUK ====================
                   if (isEdit)
                     Align(
                       alignment: Alignment.centerRight,
@@ -457,194 +411,195 @@ class _TambahEditProdukState extends State<TambahEditProduk> {
                         ),
                       ),
                     ),
-
                   const SizedBox(height: 24),
 
-            // Section Title
-            Text(
-              'Informasi Produk',
-              style: GoogleFonts.poppins(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF525252),
-              ),
-            ),
-            const SizedBox(height: 12),
+                  // Informasi Produk
+                  Text(
+                    'Informasi Produk',
+                    style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF525252),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
 
-            // Input Fields Section
-            Column(
-              children: [
-                _InputField(
-                  label: 'Nama Produk',
-              hint: 'Input nama produk anda',
-              icon: Icons.fastfood_rounded,
-              controller: namaC,
+                  _InputField(
+                    label: 'Nama Produk',
+                    hint: 'Input nama produk anda',
+                    icon: Icons.fastfood_rounded,
+                    controller: namaC,
                     errorText: _namaError,
                   ),
                   const SizedBox(height: 20),
 
                   _InputField(
                     label: 'Harga Produk',
-              hint: 'Input harga produk',
-              icon: Icons.attach_money_rounded,
-              controller: hargaC,
-              keyboardType: TextInputType.number,
+                    hint: 'Input harga produk',
+                    icon: Icons.attach_money_rounded,
+                    controller: hargaC,
+                    keyboardType: TextInputType.number,
                     errorText: _hargaError,
                   ),
                   const SizedBox(height: 20),
 
                   _InputField(
                     label: 'Jumlah Stok',
-              hint: 'Input jumlah stok anda',
-              icon: Icons.inventory_2_rounded,
-              controller: stokC,
-              keyboardType: TextInputType.number,
+                    hint: 'Input jumlah stok anda',
+                    icon: Icons.inventory_2_rounded,
+                    controller: stokC,
+                    keyboardType: TextInputType.number,
                     errorText: _stokError,
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 40),
-
-            // =================== TOMBOL SAVE ====================
-            Center(
-              child: InkWell(
-                onTap: () async {
-                  // Reset error messages
-                  setState(() {
-                    _namaError = null;
-                    _hargaError = null;
-                    _stokError = null;
-                  });
-
-                  final nama = namaC.text.trim();
-                  final harga =
-                      int.tryParse(hargaC.text.trim())?.toDouble() ?? 0;
-                  final stok = int.tryParse(stokC.text.trim()) ?? 0;
-
-                  bool hasError = false;
-
-                  // Validasi nama produk
-                  if (nama.isEmpty) {
-                    setState(() {
-                      _namaError = 'Nama produk tidak boleh kosong!';
-                    });
-                    hasError = true;
-                  }
-
-                  // Validasi harga
-                  if (harga <= 0) {
-                    setState(() {
-                      _hargaError = 'Harga produk harus lebih dari 0!';
-                    });
-                    hasError = true;
-                  }
-
-                  // Validasi stok
-                  if (stok < 0) {
-                    setState(() {
-                      _stokError = 'Stok tidak boleh negatif!';
-                    });
-                    hasError = true;
-                  }
-
-                  if (hasError) return;
-
-                  final ctrl = context.read<ProductController>();
-                  bool success = false;
-
-                  if (isEdit) {
-                    final updated = Product(
-                      id: widget.product!.id,
-                      nama: nama,
-                      hargaJual: harga,
-                      stok: stok,
-                      satuan: widget.product!.satuan,
-                      imageName: widget.product!.imageName,
-                    );
-
-                    success = await ctrl.update(updated, imageFile: _imageFile);
-                  } else {
-                    // Validasi gambar wajib untuk tambah produk
-                    if (_imageFile == null) {
-                      setState(() {
-                        _imageError = 'Gambar produk wajib diisi!';
-                      });
-                      return;
-                    }
-
-                    final baru = Product(
-                      id: 0,
-                      nama: nama,
-                      hargaJual: harga,
-                      stok: stok,
-                      satuan: "pcs",
-                      imageName: "",
-                    );
-
-                    success = await ctrl.add(baru, _imageFile!);
-                  }
-
-                  if (!success) return;
-
-                  Navigator.pop(context);
-
-                  Future.delayed(const Duration(milliseconds: 300), () {
-                    showDialog(
-                      context: context,
-                      barrierDismissible: false,
-                      builder: (_) => NotifPopup.success(
-                        context,
-                        isEdit
-                            ? "Produk berhasil diperbarui"
-                            : "Produk berhasil ditambahkan",
-                      ),
-                    );
-                  });
-                },
-                child: Container(
-                  width: double.infinity,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    gradient: AppTheme.primaryGradient,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.primaryOrange.withOpacity(0.3),
-                        blurRadius: 12,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
                   ),
-                  child: Center(
-                    child: Text(
-                      isEdit ? 'Perbarui Produk' : 'Simpan Produk',
-                      style: GoogleFonts.poppins(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.5,
+                  const SizedBox(height: 40),
+
+                  // Tombol Simpan Produk
+                  Center(
+                    child: InkWell(
+                      onTap: () async {
+                        // Reset error messages
+                        setState(() {
+                          _namaError = null;
+                          _hargaError = null;
+                          _stokError = null;
+                        });
+
+                        final nama = namaC.text.trim();
+                        final harga =
+                            int.tryParse(hargaC.text.trim())?.toDouble() ?? 0;
+                        final stok = int.tryParse(stokC.text.trim()) ?? 0;
+
+                        bool hasError = false;
+
+                        if (nama.isEmpty) {
+                          setState(() {
+                            _namaError = 'Nama produk tidak boleh kosong!';
+                          });
+                          hasError = true;
+                        }
+
+                        if (harga <= 0) {
+                          setState(() {
+                            _hargaError = 'Harga produk harus lebih dari 0!';
+                          });
+                          hasError = true;
+                        }
+
+                        if (stok < 0) {
+                          setState(() {
+                            _stokError = 'Stok tidak boleh negatif!';
+                          });
+                          hasError = true;
+                        }
+
+                        if (hasError) return;
+
+                        // Ambil role & selected_toko_id dari SharedPreferences
+                        final prefs = await SharedPreferences.getInstance();
+                        final role = prefs.getString("role") ?? "KASIR";
+                        final tokoId = prefs.getInt("toko_id");
+
+                        if (role == "ADMIN" && (tokoId == null || tokoId == 0)) {
+                          _showErrorDialog("Toko belum dipilih");
+                          return;
+                        }
+
+                        if (!isEdit && _imageFile == null) {
+                          setState(() {
+                            _imageError = 'Gambar produk wajib diisi!';
+                          });
+                          return;
+                        }
+
+                        final ctrl = context.read<ProductController>();
+                        bool success = false;
+
+                        if (isEdit) {
+                          final updated = Product(
+                            id: widget.product!.id,
+                            nama: nama,
+                            hargaJual: harga,
+                            stok: stok,
+                            satuan: widget.product!.satuan,
+                            imageName: widget.product!.imageName,
+                          );
+
+                          success = await ctrl.update(
+                            updated,
+                            imageFile: _imageFile,
+                          );
+
+
+                        } else {
+                          final baru = Product(
+                            id: 0,
+                            nama: nama,
+                            hargaJual: harga,
+                            stok: stok,
+                            satuan: "pcs",
+                            imageName: "",
+                          );
+
+                          success = await ctrl.add(baru, _imageFile!);
+                        }
+
+                        if (!success) return;
+
+                        Navigator.pop(context);
+
+                        Future.delayed(const Duration(milliseconds: 300), () {
+                          showDialog(
+                            context: context,
+                            barrierDismissible: false,
+                            builder: (_) => NotifPopup.success(
+                              context,
+                              isEdit
+                                  ? "Produk berhasil diperbarui"
+                                  : "Produk berhasil ditambahkan",
+                            ),
+                          );
+                        });
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          gradient: AppTheme.primaryGradient,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppTheme.primaryOrange.withOpacity(0.3),
+                              blurRadius: 12,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: Text(
+                            isEdit ? 'Perbarui Produk' : 'Simpan Produk',
+                            style: GoogleFonts.poppins(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 20),
+                ],
               ),
             ),
-            const SizedBox(height: 20),
-          ],
-        ),
-      ),
-    ),
+          ),
         ],
       ),
     );
   }
 }
 
-// ================================================================
-//                    WIDGET INPUT FIELD
-// ================================================================
-
+// WIDGET INPUT FIELD
 class _InputField extends StatelessWidget {
   final String label;
   final String hint;
@@ -691,9 +646,8 @@ class _InputField extends StatelessWidget {
             ),
             prefixIcon: Icon(
               icon,
-              color: errorText != null
-                  ? Colors.red.shade400
-                  : AppTheme.primaryOrange,
+              color:
+              errorText != null ? Colors.red.shade400 : AppTheme.primaryOrange,
               size: 22,
             ),
             filled: false,
@@ -728,7 +682,7 @@ class _InputField extends StatelessWidget {
               ),
             ),
             contentPadding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           ),
         ),
         if (errorText != null)

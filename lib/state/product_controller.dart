@@ -11,9 +11,7 @@ class ProductController extends ChangeNotifier {
 
   bool isLoading = false;
 
-  // =========================================================
-  // LOAD PRODUCT
-  // =========================================================
+  // ================= LOAD PRODUCTS =================
   Future<void> loadProducts() async {
     isLoading = true;
     notifyListeners();
@@ -28,15 +26,8 @@ class ProductController extends ChangeNotifier {
     notifyListeners();
   }
 
-  // =========================================================
-  // ADD PRODUCT
-  // =========================================================
-  Future<bool> add(Product p, File? imageFile) async {
-    if (imageFile == null) {
-      print("Gambar wajib diisi");
-      return false;
-    }
-
+  // ================= ADD PRODUCT =================
+  Future<bool> add(Product p, File imageFile) async {
     try {
       final ok = await _service.addProduct(
         imageFile: imageFile,
@@ -49,19 +40,17 @@ class ProductController extends ChangeNotifier {
       if (ok) {
         await loadProducts();
         return true;
-      } else {
-        print("Gagal tambah produk");
-        return false;
       }
+
+      print("Gagal tambah produk");
+      return false;
     } catch (e) {
       print("Error add product: $e");
       return false;
     }
   }
 
-  // =========================================================
-  // UPDATE PRODUCT
-  // =========================================================
+  // ================= UPDATE PRODUCT =================
   Future<bool> update(Product p, {File? imageFile}) async {
     try {
       final ok = await _service.updateProduct(
@@ -76,19 +65,17 @@ class ProductController extends ChangeNotifier {
       if (ok) {
         await loadProducts();
         return true;
-      } else {
-        print("Gagal update produk");
-        return false;
       }
+
+      print("Gagal update produk");
+      return false;
     } catch (e) {
       print("Error update: $e");
       return false;
     }
   }
 
-  // =========================================================
-  // DELETE PRODUCT
-  // =========================================================
+  // ================= DELETE PRODUCT =================
   Future<bool> delete(int id) async {
     try {
       final ok = await _service.deleteProduct(id);
@@ -97,10 +84,10 @@ class ProductController extends ChangeNotifier {
         _items.removeWhere((p) => p.id == id);
         notifyListeners();
         return true;
-      } else {
-        print("Gagal hapus produk");
-        return false;
       }
+
+      print("Gagal hapus produk");
+      return false;
     } catch (e) {
       print("Error delete: $e");
       return false;

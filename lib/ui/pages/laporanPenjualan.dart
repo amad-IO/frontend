@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../core/app_theme.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../core/app_theme.dart';
 import '../../data/services/laporan_service.dart';
 import '../../data/models/laporan_harian.dart';
-import '../widgets/search_field.dart';
 import '../widgets/laporan_card.dart';
 import '../../core/role_helper.dart';
 
@@ -17,14 +16,14 @@ class LaporanPenjualanPage extends StatefulWidget {
 class _LaporanPenjualanPageState extends State<LaporanPenjualanPage> {
   final LaporanService _service = LaporanService();
 
-  List<DailyReport> _allReports = [];
   List<DailyReport> _reports = [];
+  List<String> _tokoList = [];
 
   bool _isLoading = false;
   String? _error;
 
-  final TextEditingController _search = TextEditingController();
-  String _query = '';
+  String? _selectedToko;
+  DateTime? _selectedTanggal;
 
   @override
   void initState() {
@@ -32,7 +31,6 @@ class _LaporanPenjualanPageState extends State<LaporanPenjualanPage> {
     _checkAccess();
   }
 
-  // Role validation saat page dibuka
   Future<void> _checkAccess() async {
     final isAdmin = await RoleHelper.isAdmin();
     if (!isAdmin && mounted) {
@@ -42,9 +40,13 @@ class _LaporanPenjualanPageState extends State<LaporanPenjualanPage> {
           backgroundColor: Colors.red,
         ),
       );
-      Navigator.of(context).pop();
+      Navigator.pop(context);
       return;
     }
+
+    _tokoList = await _service.fetchAllTokoNames();
+    if (_tokoList.isNotEmpty) _selectedToko = _tokoList.first;
+
     _fetchLaporan();
   }
 
@@ -55,14 +57,11 @@ class _LaporanPenjualanPageState extends State<LaporanPenjualanPage> {
     });
 
     try {
-      final data = await _service.fetchLaporan();
-      setState(() {
-        _allReports = data;
-        _reports = data;
-      });
-
-      if (_query.isNotEmpty) _applyFilter(_query);
-
+      final data = await _service.fetchLaporan(
+        tanggal: _selectedTanggal,
+        tokoNama: _selectedToko,
+      );
+      setState(() => _reports = data);
     } catch (e) {
       setState(() => _error = e.toString());
     } finally {
@@ -70,51 +69,18 @@ class _LaporanPenjualanPageState extends State<LaporanPenjualanPage> {
     }
   }
 
-  // ==============================================================
-  // FILTER TANPA MERUBAH UI
-  // ==============================================================
-  void _applyFilter(String q) {
-    _query = q.trim().toLowerCase();
-    
-    print('Searching for: "$_query"');
-    print('Total reports before filter: ${_allReports.length}');
-
-    if (_query.isEmpty) {
-      setState(() => _reports = List.from(_allReports));
-      return;
+  Future<void> _pickTanggal() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedTanggal ?? now,
+      firstDate: DateTime(now.year - 5),
+      lastDate: DateTime(now.year + 5),
+    );
+    if (picked != null) {
+      setState(() => _selectedTanggal = picked);
+      _fetchLaporan();
     }
-
-    setState(() {
-      _reports = _allReports.map((day) {
-        // Filter transaksi yang match
-        final filteredTransaksi = day.transaksi.where((trx) {
-          // cocok tanggal
-          final matchTanggal = day.tanggal.toLowerCase().contains(_query);
-          
-          // Cek nama toko
-          final matchToko = trx.namaToko.toLowerCase().contains(_query);
-          
-          // Cek nama kasir
-          final matchKasir = trx.namaKasir.toLowerCase().contains(_query);
-          
-          // Cek nama produk
-          final matchProduk = trx.produkTerjual.any(
-            (p) => p.namaProduk.toLowerCase().contains(_query)
-          );
-
-          return matchTanggal || matchToko || matchKasir || matchProduk;
-        }).toList();
-
-        // Return day dengan transaksi yang sudah difilter
-        return DailyReport(
-          tanggal: day.tanggal,
-          totalHarian: day.totalHarian,
-          transaksi: filteredTransaksi,
-        );
-      }).where((day) => day.transaksi.isNotEmpty).toList(); // Hanya tampilkan hari yang punya transaksi
-      
-      print('Reports after filter: ${_reports.length}');
-    });
   }
 
   @override
@@ -123,73 +89,131 @@ class _LaporanPenjualanPageState extends State<LaporanPenjualanPage> {
 
     return Scaffold(
       backgroundColor: AppTheme.primaryCream,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(180),
-        child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(50)),
-          child: Container(
-            decoration: const BoxDecoration(gradient: AppTheme.primaryGradient),
-            child: SafeArea(
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: 80,
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          left: 8,
-                          top: 8,
-                          child: IconButton(
-                            icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                                color: AppTheme.primaryCream),
-                            onPressed: () => Navigator.pop(context),
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.bottomCenter,
-                          child: Text(
-                            'Laporan Penjualan',
-                            style: GoogleFonts.poppins(
-                              color: AppTheme.primaryCream,
-                              fontSize: 25,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 260),
-                    child: SearchField(
-                      hintText: 'Cari',
-                      controller: _search,
-                      onChanged: _applyFilter,
-                      onClear: () => _applyFilter(''),
-                    ),
-                  ),
-                ],
+
+      // =====================
+      // APP BAR (FINAL CLEAN)
+      // =====================
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        toolbarHeight: 80,
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: AppTheme.primaryGradient,
+            borderRadius: BorderRadius.vertical(
+              bottom: Radius.circular(40),
+            ),
+          ),
+        ),
+
+        title: Row(
+          children: [
+            IconButton(
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: AppTheme.primaryCream,
               ),
+              onPressed: () => Navigator.pop(context),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Laporan Penjualan',
+              style: GoogleFonts.poppins(
+                color: AppTheme.primaryCream,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+
+        // =====================
+        // FILTER (TOKO + TANGGAL)
+        // =====================
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(80),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+            child: Row(
+              children: [
+                // Dropdown toko
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    value: _selectedToko,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    items: _tokoList.map((toko) {
+                      return DropdownMenuItem(
+                        value: toko,
+                        child: Text(toko),
+                      );
+                    }).toList(),
+                    onChanged: (val) {
+                      setState(() => _selectedToko = val);
+                      _fetchLaporan();
+                    },
+                  ),
+                ),
+                const SizedBox(width: 12),
+
+                // Date picker
+                Expanded(
+                  child: GestureDetector(
+                    onTap: _pickTanggal,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        _selectedTanggal != null
+                            ? "${_selectedTanggal!.day.toString().padLeft(2, '0')}-"
+                            "${_selectedTanggal!.month.toString().padLeft(2, '0')}-"
+                            "${_selectedTanggal!.year}"
+                            : "Pilih tanggal",
+                        style: GoogleFonts.poppins(fontSize: 14),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ),
 
+      // =====================
+      // BODY
+      // =====================
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
           ? Center(
-        child: Text("Gagal memuat laporan:\n$_error",
-            textAlign: TextAlign.center,
-            style: t.bodyMedium?.copyWith(color: Colors.red)),
+        child: Text(
+          "Gagal memuat laporan:\n$_error",
+          textAlign: TextAlign.center,
+          style: t.bodyMedium?.copyWith(color: Colors.red),
+        ),
       )
           : _reports.isEmpty
           ? Center(
         child: Text(
-          _query.isEmpty
-              ? 'Tidak ada laporan penjualan'
-              : 'Laporan tidak ditemukan',
+          'Tidak ada laporan penjualan',
           style: GoogleFonts.poppins(
             fontSize: 16,
             color: AppTheme.textSubtle,
@@ -199,17 +223,17 @@ class _LaporanPenjualanPageState extends State<LaporanPenjualanPage> {
           : RefreshIndicator(
         onRefresh: _fetchLaporan,
         child: ListView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+          padding:
+          const EdgeInsets.fromLTRB(16, 16, 16, 30),
           itemCount: _reports.length,
           itemBuilder: (context, i) {
             final day = _reports[i];
-
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // --- HEADER TANGGAL ---
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment:
+                  MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
                       day.tanggal,
@@ -228,11 +252,10 @@ class _LaporanPenjualanPageState extends State<LaporanPenjualanPage> {
                   ],
                 ),
                 const SizedBox(height: 12),
-
-                // --- LIST TRANSAKSI ---
-                ...day.transaksi.map((trx) {
-                  return LaporanCard(transaksi: trx);
-                }),
+                ...day.transaksi.map(
+                      (trx) => LaporanCard(transaksi: trx),
+                ),
+                const SizedBox(height: 12),
               ],
             );
           },

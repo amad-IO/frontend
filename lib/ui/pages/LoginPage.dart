@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/app_routes.dart';
 import '../../core/app_theme.dart';
 import '../../data/models/login_request.dart';
 import '../../data/models/login_response.dart';
 import '../../data/services/auth_service.dart';
 import '../../ui/pages/dashboardPage.dart';
-import '../../ui/pages/ForgotPasswordPage.dart';
 import '../widgets/button.dart';
 import '../widgets/notif_popup.dart';
 
@@ -55,7 +55,8 @@ class _LoginPageState extends State<LoginPage> {
   String? _vUsername(String? v) {
     final x = v?.trim() ?? '';
     if (x.isEmpty) return 'Username tidak boleh kosong';
-    final re = RegExp(r'^(?=.{3,20}$)(?![._-])(?!.*[._-]{2})[a-zA-Z0-9._-]+(?<![._-])$');
+    final re = RegExp(
+        r'^(?=.{3,20}$)(?![._-])(?!.*[._-]{2})[a-zA-Z0-9._-]+(?<![._-])$');
     if (!re.hasMatch(x)) {
       return 'Gunakan 3–20 karakter: huruf/angka . _ - (tidak boleh diawali/diakhiri simbol)';
     }
@@ -83,18 +84,26 @@ class _LoginPageState extends State<LoginPage> {
       final LoginResponse response = await _authService.login(request);
 
       if (response.token != null && response.token!.isNotEmpty) {
-        // Login sukses
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString("jwt_token", response.token!);
+        await prefs.setString("role", response.role ?? "");
+
+        // ===== Simpan selected_toko_id untuk KASIR =====
+        if ((response.role ?? "").toLowerCase() == "kasir") {
+          await prefs.setInt("toko_id", response.tokoId!);
+        } else if ((response.role ?? "").toLowerCase() == "admin") {
+          await prefs.remove("toko_id"); // biar popup pilih toko muncul
+        }
+
         if (!mounted) return;
-        
-        // Navigate ke dashboard dengan parameter untuk show notif
+
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => const DashboardPage(showLoginSuccess: true),
+            builder: (_) => DashboardPage(showLoginSuccess: true),
           ),
         );
       } else {
-        // Login gagal (token kosong)
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Username atau password salah.'),
@@ -269,9 +278,12 @@ class _LoginPageState extends State<LoginPage> {
                             iconColor: AppTheme.textPrimary,
                             fieldFill: cs.surface,
                             suffix: IconButton(
-                              onPressed: () => setState(() => _obscure = !_obscure),
+                              onPressed: () =>
+                                  setState(() => _obscure = !_obscure),
                               icon: Icon(
-                                _obscure ? Icons.visibility_off : Icons.visibility,
+                                _obscure
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
                                 color: AppTheme.textPrimary,
                               ),
                             ),
@@ -283,7 +295,8 @@ class _LoginPageState extends State<LoginPage> {
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
-                            onPressed: () => Navigator.pushNamed(context, AppRoutes.forgot),
+                            onPressed: () =>
+                                Navigator.pushNamed(context, AppRoutes.forgot),
                             child: Text(
                               'Forgot your password?',
                               style: text.bodySmall?.copyWith(
@@ -303,7 +316,6 @@ class _LoginPageState extends State<LoginPage> {
 
                         const SizedBox(height: 20),
 
-                        // ===== SIGNUP TEXT =====
                         Center(
                           child: Wrap(
                             crossAxisAlignment: WrapCrossAlignment.center,

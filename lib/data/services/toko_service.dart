@@ -67,9 +67,6 @@ class TokoService {
 
   // ============================================================
   // GET TOKO BY KASIR ID
-  // Backend return:
-  // - object Toko (kalau ada)
-  // - "null" atau body kosong (kalau tidak ada)
   // ============================================================
   Future<Toko?> getTokoByKasir(int kasirId) async {
     final token = await AuthHelper.getToken() ?? "";
@@ -96,8 +93,35 @@ class TokoService {
     return Toko.fromJson(jsonDecode(response.body));
   }
 
+  // ============================================================
+  // GET SEMUA TOKO
+  // Backend return: array Toko
+  // ============================================================
+  Future<List<Toko>> getTokoList() async {
+    final token = await AuthHelper.getToken() ?? "";
+
+    print("====== GET ALL TOKO ======");
+    print("URL: $baseUrl");
+
+    final response = await http.get(
+      Uri.parse(baseUrl),
+      headers: {
+        "Authorization": "Bearer $token",
+      },
+    );
+
+    print("STATUS: ${response.statusCode}");
+    print("BODY: ${response.body}");
+
+    if (response.statusCode != 200) return [];
+
+    final List data = jsonDecode(response.body);
+    return data.map((e) => Toko.fromJson(e)).toList();
+  }
+
+  // ============================================================
   // DELETE TOKO
-// ============================================================
+  // ============================================================
   Future<bool> deleteToko(int tokoId) async {
     final token = await AuthHelper.getToken() ?? "";
 

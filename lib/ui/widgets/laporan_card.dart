@@ -13,6 +13,11 @@ class LaporanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Hitung total produk terjual
+    final totalProduk = transaksi.produkTerjual.fold<int>(
+      0, (sum, item) => sum + item.jumlah,
+    );
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -30,7 +35,7 @@ class LaporanCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // --- HEADER TOKO sederhana ---
+          // --- HEADER TOKO & KASIR ---
           Row(
             children: [
               Icon(
@@ -49,15 +54,26 @@ class LaporanCard extends StatelessWidget {
                   ),
                 ),
               ),
-
             ],
           ),
-          
+          if (transaksi.namaToko != '-' && transaksi.namaKasir.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                "Kasir: ${transaksi.namaKasir}",
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
+                  color: AppTheme.textSubtle,
+                ),
+              ),
+            ),
+
           const SizedBox(height: 16),
           Divider(height: 1, color: Colors.grey.shade300),
           const SizedBox(height: 12),
 
-          // --- LIST PRODUK sederhana ---
+          // --- LIST PRODUK ---
           ...transaksi.produkTerjual.map((item) {
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -93,17 +109,31 @@ class LaporanCard extends StatelessWidget {
           Divider(height: 1, color: Colors.grey.shade300),
           const SizedBox(height: 12),
 
-          // --- TOTAL TRANSAKSI sederhana ---
+          // --- TOTAL PRODUK TERJUAL & TOTAL TRANSAKSI ---
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                "Total",
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.textPrimary,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "Total Produk: $totalProduk",
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: AppTheme.textSubtle,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    "Total",
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                ],
               ),
               Text(
                 "Rp${transaksi.totalPenjualan.toInt()}",
