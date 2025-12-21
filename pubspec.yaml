@@ -10,6 +10,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  integration_test:
+    sdk: flutter
+
+  flutter_test:
+    sdk: flutter
+  mockito: ^5.4.0
+  http_mock_adapter: ^0.6.0
 
   cupertino_icons: ^1.0.8
   google_fonts: ^6.2.1
@@ -41,3 +48,4 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/logo3.png
+

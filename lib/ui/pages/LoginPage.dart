@@ -249,6 +249,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 8),
                         TextFormField(
+                          key: Key('login_username_field'),
                           controller: _username,
                           decoration: _dec(
                             hint: 'Enter your Username',
@@ -269,6 +270,7 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         const SizedBox(height: 8),
                         TextFormField(
+                          key: Key('login_password_field'),
                           controller: _pass,
                           obscureText: _obscure,
                           onFieldSubmitted: (_) => _submit(),
@@ -309,6 +311,7 @@ class _LoginPageState extends State<LoginPage> {
                         const SizedBox(height: 12),
 
                         Button(
+                          key: Key('login_button'), // ← tambahkan di sini
                           label: 'Login',
                           isLoading: _isLoading,
                           onPressed: _submit,

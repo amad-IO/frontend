@@ -255,7 +255,7 @@ class _TambahEditProdukState extends State<TambahEditProduk> {
                               .getString("jwt_token") ??
                               "";
                           final url =
-                              "http://localhost:8080/api/produk/gambar/${widget.product!.imageName}";
+                              "http://10.0.2.2:8080/api/produk/gambar/${widget.product!.imageName}";
 
                           return Image.network(
                             url,

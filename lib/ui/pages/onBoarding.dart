@@ -220,6 +220,7 @@ class _OnBoardingPageState extends State<OnBoardingPage>
                             width: w * 0.56,
                             height: 52,
                             child: ElevatedButton(
+                              key: const Key('get_started_button'),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFFFAB12F),
                                 foregroundColor: Colors.white,

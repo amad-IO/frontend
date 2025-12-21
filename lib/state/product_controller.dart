@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../data/models/product.dart';
 import '../data/services/product_service.dart';
-import 'dart:io';
 
 class ProductController extends ChangeNotifier {
   final ProductService _service = ProductService();
@@ -11,6 +13,12 @@ class ProductController extends ChangeNotifier {
 
   bool isLoading = false;
 
+  // ================= GET TOKO ID =================
+  Future<int?> _getTokoId() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt("toko_id");
+  }
+
   // ================= LOAD PRODUCTS =================
   Future<void> loadProducts() async {
     isLoading = true;
@@ -19,7 +27,7 @@ class ProductController extends ChangeNotifier {
     try {
       _items = await _service.getProducts();
     } catch (e) {
-      print("Gagal load produk: $e");
+      debugPrint("Gagal load produk: $e");
     }
 
     isLoading = false;
@@ -29,12 +37,16 @@ class ProductController extends ChangeNotifier {
   // ================= ADD PRODUCT =================
   Future<bool> add(Product p, File imageFile) async {
     try {
+      final tokoId = await _getTokoId();
+      debugPrint("ADD PRODUCT => tokoId: $tokoId");
+
       final ok = await _service.addProduct(
         imageFile: imageFile,
         nama: p.nama,
         hargaJual: p.hargaJual,
         stok: p.stok,
         satuan: p.satuan,
+        tokoId: tokoId, // 🔥 FIX UTAMA
       );
 
       if (ok) {
@@ -42,10 +54,10 @@ class ProductController extends ChangeNotifier {
         return true;
       }
 
-      print("Gagal tambah produk");
+      debugPrint("Gagal tambah produk");
       return false;
     } catch (e) {
-      print("Error add product: $e");
+      debugPrint("Error add product: $e");
       return false;
     }
   }
@@ -67,10 +79,10 @@ class ProductController extends ChangeNotifier {
         return true;
       }
 
-      print("Gagal update produk");
+      debugPrint("Gagal update produk");
       return false;
     } catch (e) {
-      print("Error update: $e");
+      debugPrint("Error update: $e");
       return false;
     }
   }
@@ -86,10 +98,10 @@ class ProductController extends ChangeNotifier {
         return true;
       }
 
-      print("Gagal hapus produk");
+      debugPrint("Gagal hapus produk");
       return false;
     } catch (e) {
-      print("Error delete: $e");
+      debugPrint("Error delete: $e");
       return false;
     }
   }
